@@ -369,12 +369,3 @@ All tables use the following convention:
 | 4096 | 778.0298 | 405.4609 | 211.7730 | 111.2590 | 59.1232 | 32.0180 |
 | 8192 | 1090.2527 | 568.0711 | 296.6857 | 155.8915 | 82.8840 | 44.9365 |
 
-## 6. Notes on Results
-
-- Increasing the privacy budget `epsilon` generally reduces the noise required by the mechanism, although the resulting MSE can also depend on the sketch dimension and dataset.
-- Larger sketch dimensions often improve performance, particularly for the synthetic datasets.
-- The Tecator and Crime results show that the relationship between `r_outer`, `epsilon`, and MSE can be dataset-dependent.
-- For Synthetic Gaussian and Synthetic MLP, the smallest tested sketch dimension (`r_outer=1024`) produces substantially larger MSE than the larger sketch dimensions.
-- The sketch parameter `lambda` decreases as `epsilon` increases and increases with `r_outer` in the reported experiments.
-
-These results provide a basis for studying the trade-offs between privacy budget, sketch dimension, and model utility.
