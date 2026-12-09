@@ -1,0 +1,24 @@
+# Experiment output folders
+error/
+output/
+results/
+results_old/
+sketched_data_*/
+
+
+# Python environment
+myenv/
+
+# Files to exclude
+main_worked.py
+model_worked.py
+job.sh
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+#too large to push
+data/mnist_x.csv
+data/mnist_y.csv
