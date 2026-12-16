@@ -4,7 +4,7 @@ output/
 results/
 results_old/
 sketched_data_*/
-figures
+figures/
 
 # Python environment
 myenv/
