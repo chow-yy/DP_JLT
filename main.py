@@ -59,7 +59,7 @@ def parse_args():
     p.add_argument("--delta_samp", type=float, default=1e-6)
     p.add_argument("--sketch_lam", type=float, default=None,
                    help="override the lambda found by the privacy search")
-    p.add_argument("--sampler", choices=["karney", "cks"], default="karney")
+    p.add_argument("--sampler", choices=["paper","karney", "cks"], default="paper")
     p.add_argument("--sketch_dir", default="sketched_data",
                    help="where Z is saved as <dataset>_r<r_outer>.csv")
     p.add_argument("--reuse_sketch", action="store_true",
@@ -176,7 +176,7 @@ def run_sketch(args, data, r_outer, data_raw):
     if Z is None:
         t_z = time.perf_counter()
         Z = discrete_gaussian_jlt_fast(A_train, r_outer, lam_sketch, args.ell,
-                                       seed=args.seed, sampler=args.sampler)
+                                       seed=args.seed, sampler=args.sampler, delta_samp=args.delta_samp)
         time_z = time.perf_counter() - t_z
         print(f"  formed Z {Z.shape} in {time_z:.4f}s")
         os.makedirs(args.sketch_dir, exist_ok=True)
