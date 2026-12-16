@@ -12,7 +12,7 @@ myenv/
 # Files to exclude
 main_worked.py
 model_worked.py
-sketcing_old.py
+sketching_old.py
 job.sh
 job1.sh
 
