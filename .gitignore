@@ -14,7 +14,10 @@ main_worked.py
 model_worked.py
 sketching_old.py
 job.sh
-job1.sh
+job_jlt.sh
+job_jlt_parallel.sh
+job_gaussmix.sh
+job_gaussmix_parallel.sh
 
 # Python cache
 __pycache__/

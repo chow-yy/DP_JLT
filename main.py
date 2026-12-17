@@ -8,6 +8,7 @@ python main.py --model_type linear   --methods baseline --row_norm_bound inf
 """
 
 import argparse
+import csv
 import json
 import os
 import time
@@ -55,8 +56,14 @@ def parse_args():
     p.add_argument("--r_outer", type=int, nargs="+", default=None,
                    help="sketch sizes; default int(2.5*(m-1)) with m=d+1")
     p.add_argument("--ell", type=int, default=12)
-    p.add_argument("--delta_conv", type=float, default=1e-6)
-    p.add_argument("--delta_samp", type=float, default=1e-6)
+    p.add_argument("--delta_mode", choices=["paper", "manual"], default="manual",
+                   help="manual (default, original behaviour): use --delta_conv / --delta_samp as given, so "
+                        "delta_DP = delta_conv + (1+e^eps)*delta_samp varies with eps. "
+                        "paper: target delta_DP = min(1e-6, 0.01/n_train) (GaussMix paper, App. J); it "
+                        "is split as delta_conv = delta_DP/2 and delta_samp = delta_DP/(2(1+e^eps)) so "
+                        "that delta_conv + (1+e^eps)*delta_samp = delta_DP; this changes lambda")
+    p.add_argument("--delta_conv", type=float, default=1e-6, help="only for --delta_mode manual")
+    p.add_argument("--delta_samp", type=float, default=1e-6, help="only for --delta_mode manual")
     p.add_argument("--sketch_lam", type=float, default=None,
                    help="override the lambda found by the privacy search")
     p.add_argument("--sampler", choices=["paper","karney", "cks"], default="paper")
@@ -66,8 +73,32 @@ def parse_args():
                    help="load a saved Z if one with identical settings exists")
     # misc
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--out", default="results/run.json")
+    p.add_argument("--out_csv", default="results/dp_jlt_runs.csv",
+                   help="sketch results are APPENDED to this CSV, one row per r_outer "
+                        "(header written if the file is new)")
     return p.parse_args()
+
+
+CSV_COLUMNS = ["dataset", "clip_status", "epsilon", "r_outer", "ell", "seed",
+               "sketch_lambda", "accuracy", "train_mse", "test_mse"]
+
+
+def _fmt(v):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return ""
+    return f"{v:.10g}" if isinstance(v, float) else v
+
+
+def append_csv(path, rows, columns=CSV_COLUMNS):
+    """Append dict rows to a CSV, writing the header if the file is new or empty."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    is_new = not os.path.isfile(path) or os.path.getsize(path) == 0
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=columns)
+        if is_new:
+            w.writeheader()
+        for r in rows:
+            w.writerow({k: _fmt(r.get(k)) for k in columns})
 
 
 def sketch_paths(args, r_outer):
@@ -89,16 +120,12 @@ def same_meta(a, b):
     return True
 
 
-def eval_both(model, data_eval):
-    """Test metrics under their usual keys, training metrics under train_*.
-
-    data_eval must be the UNCLIPPED preprocessing (data_raw), so train and
-    test are on the same scale regardless of how the model was trained.
-    """
-    res = evaluate(model, data_eval["X_test"], data_eval["y_test"],
-                   data_eval["labels_test"], data_eval["task"])
-    tr = evaluate(model, data_eval["X_train"], data_eval["y_train"],
-                  data_eval["labels_train"], data_eval["task"])
+def eval_both(model, data):
+    """Test metrics under their usual keys, training metrics under train_*."""
+    res = evaluate(model, data["X_test"], data["y_test"],
+                   data["labels_test"], data["task"])
+    tr = evaluate(model, data["X_train"], data["y_train"],
+                  data["labels_train"], data["task"])
     res.update({"train_" + k: v for k, v in tr.items()})
     return res
 
@@ -123,7 +150,7 @@ def run_baseline(args, data):
     return res
 
 
-def run_dp_gd(args, data, data_raw):
+def run_dp_gd(args, data):
     t0 = time.time()
     model = Model(args.model_type, lam=args.lam, dp=True,
                   epsilon=args.epsilon, delta=args.delta,
@@ -134,13 +161,13 @@ def run_dp_gd(args, data, data_raw):
         # row clipping rescales y, so it is no longer two-valued; use its sign
         y_fit = binarize_labels(y_fit, thr=0.0)
     model.fit(data["X_train"], y_fit)
-    res = eval_both(model, data_raw)
+    res = eval_both(model, data)
     res.update(model_backend=model.backend_, sigma=model.sigma_,
                time_s=time.time() - t0)
     return res
 
 
-def run_sketch(args, data, r_outer, data_raw):
+def run_sketch(args, data, r_outer):
     t0 = time.time()
     A_train = data["A_train"]
     m = A_train.shape[1]
@@ -197,7 +224,7 @@ def run_sketch(args, data, r_outer, data_raw):
     model = Model(args.model_type, lam=args.lam, n_iters=args.n_iters_nodp)
     model.fit(X_sketch, y_fit)
     print(f"  fit backend={model.backend_}")
-    res = eval_both(model, data_raw)
+    res = eval_both(model, data)
     res.update(model_backend=model.backend_,
                r_outer=r_outer, sketch_lambda=lam_sketch,
                time_Z_s=time_z, Z_loaded=loaded, Z_path=csv_path,
@@ -216,43 +243,47 @@ def main():
                          "use --model_type linear or ridge.")
 
 
-    kw = dict(dataset=args.dataset,test_frac=args.test_frac,random_state=args.split_seed,one_hot=(task == "multiclass"))
-    data_raw = data_preprocess(X_raw, y_raw, row_norm_bound=args.row_norm_bound, **kw)
-    data_priv = data_preprocess(X_raw, y_raw, row_norm_bound=args.row_norm_bound, **kw)
+    data = data_preprocess(X_raw, y_raw, dataset=args.dataset, test_frac=args.test_frac,
+                           random_state=args.split_seed, row_norm_bound=args.row_norm_bound,
+                           one_hot=(task == "multiclass"))
+    data["task"] = task
+    print(f"n_train={data['n_train']}, n_test={data['n_test']}, "
+          f"n_features={data['n_features']}, n_targets={data['n_targets']}, "
+          f"max_row_norm={data['max_row_norm']:.3f}")
 
+    if args.delta_mode == "paper":
+        delta_target = min(1e-6, 0.01 / data["n_train"])
+        args.delta_conv = delta_target / 2
+        args.delta_samp = delta_target / (2 * (1 + np.exp(args.epsilon)))
+        print(f"delta_DP target={delta_target:.4g} -> delta_conv={args.delta_conv:.4g}, "
+              f"delta_samp={args.delta_samp:.4g}")
+    if args.delta is None:                      # DP-GD only
+        args.delta = min(1e-6, 1 / data["n_train"] ** 2)
 
-    data_raw["task"] = data_priv["task"] = task
-    print(f"n_train={data_raw['n_train']}, n_test={data_raw['n_test']}, "
-          f"n_features={data_raw['n_features']}, n_targets={data_raw['n_targets']}, "
-          f"max_row_norm(private)={data_priv['max_row_norm']:.3f}")
-
-    if args.delta is None:
-        args.delta = min(1e-6, 1 / data_raw["n_train"]**2)
-
-    results = {"args": vars(args)}
-
+    # baseline and dp_gd are only printed; the sketch results go to --out_csv
     if "baseline" in args.methods:
         print("[baseline]")
-        results["baseline"] = run_baseline(args, data_raw)
-        print("  " + fmt_metrics(results["baseline"]))
+        print("  " + fmt_metrics(run_baseline(args, data)))
 
     if "dp_gd" in args.methods:
         print("[dp_gd]")
-        results["dp_gd"] = run_dp_gd(args, data_priv, data_raw)
-        print("  " + fmt_metrics(results["dp_gd"]))
+        print("  " + fmt_metrics(run_dp_gd(args, data)))
 
     if "sketch" in args.methods:
         print("[sketch]")
-        m = data_priv["A_train"].shape[1]
+        m = data["A_train"].shape[1]
         r_list = args.r_outer or [int(2.5 * (m - 1))]
-        results["sketch"] = []
+        clip_status = "noclip" if np.isinf(args.row_norm_bound) else "clip"
+        rows = []
         for r in r_list:
-            res = run_sketch(args, data_priv, r, data_raw)
+            res = run_sketch(args, data, r)
             print("  " + fmt_metrics(res))
-            results["sketch"].append(res)
-
-    save_json(results, args.out)
-    print(f"saved -> {args.out}")
+            rows.append(dict(dataset=args.dataset, clip_status=clip_status,
+                             epsilon=args.epsilon, r_outer=r, ell=args.ell, seed=args.seed,
+                             sketch_lambda=res["sketch_lambda"], accuracy=res.get("accuracy"),
+                             train_mse=res.get("train_mse"), test_mse=res.get("mse")))
+        append_csv(args.out_csv, rows)
+        print(f"appended {len(rows)} row(s) -> {args.out_csv}")
 
 
 if __name__ == "__main__":

@@ -778,6 +778,34 @@ def data_preprocess(X, y, dataset, test_frac=0.2, random_state=42,
         d = X_train.shape[1]
         A_train = np.column_stack([X_train, y_train])
 
+
+    elif dataset in ["california_housing","wine_white","wine_red","superconductivity"]:
+        one_hot = False
+
+        # Global feature scaling
+        max_train_row_norm = np.sqrt(np.max(np.sum(X_train**2, axis=1)))
+
+        feature_scale = (
+            max_train_row_norm / row_norm_bound
+            if max_train_row_norm >= 1e-12 else 1.0
+        )
+
+        X_train /= feature_scale
+        X_test /= feature_scale
+
+        # Target scaling
+        max_abs_y_train = np.max(np.abs(y_train))
+        target_scale = max_abs_y_train if max_abs_y_train >= 1e-12 else 1.0
+
+        y_train /= target_scale
+        y_test /= target_scale
+
+        # Construct augmented matrix (no additional clipping)
+        d = X_train.shape[1]
+        A_train = np.column_stack([X_train, y_train])
+
+    
+
     # ==========================================================
     # synthetic datasets: no feature standardization, no target scaling, no row-wise clipping
     # ==========================================================
