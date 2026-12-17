@@ -1681,7 +1681,7 @@ The figures below are examples at `r_outer` closest to 2.5 d; swap in any figure
 
 **Superconductivity, r_outer = 2658** (r_outer / n = 0.25)
 
-<img src="figures/superconductivity_r203.png" width="640">
+<img src="figures/superconductivity_r2658.png" width="640">
 
 
 **Index of all figures** (`figures/<dataset>_r<r_outer>.png`):
