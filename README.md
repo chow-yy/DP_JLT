@@ -21,15 +21,15 @@ reference repository's code (see [Notes](#6-notes-and-limitations) for where the
 
 ## 2. Datasets
 
-| Dataset | n (total) | d (features) | n_train / n_test | Task | Preprocessing (`utils.data_preprocess`) |
-|---|--:|--:|--:|---|---|
-| Tecator (`tecator`) | 215 | 100 | 172 / 43 | regression | scale X by the max training-row norm, scale y by max&#124;y&#124;; no clipping |
-| Crime (`crime`) | 822 | 99 | 657 / 165 | regression | features come pre-standardized (whole dataset, before the split); y scaled by max&#124;y&#124;; no clipping |
-| Synthetic Gaussian (`synthetic_gaussian`) | 10240 | 1024 | 8192 / 2048 | regression | none (as generated) |
-| Synthetic MLP (`synthetic_mlp`) | 10240 | 1024 | 8192 / 2048 | regression | none (as generated) |
-| California Housing (`california_housing`) | 20640 | 8 | 16512 / 4128 | regression | standardize X and y, clip augmented rows |
-| Wine White (`wine_white`) | 4898 | 11 | 3918 / 980 | regression (integer quality score 3-9, run with `--task regression`) | standardize X and y, clip augmented rows |
-| Superconductivity (`superconductivity`) | 21263 | 81 | 17010 / 4253 | regression | standardize X and y, clip augmented rows |
+| Dataset | n (total) | d (features) | n_train / n_test | 
+|---|--:|--:|--:|
+| Tecator (`tecator`) | 215 | 100 | 172 / 43 |
+| Crime (`crime`) | 822 | 99 | 657 / 165 | 
+| Synthetic Gaussian (`synthetic_gaussian`) | 10240 | 1024 | 8192 / 2048 |
+| Synthetic MLP (`synthetic_mlp`) | 10240 | 1024 | 8192 / 2048 | 
+| California Housing (`california_housing`) | 20640 | 8 | 16512 / 4128 |
+| Wine White (`wine_white`) | 4898 | 11 | 3918 / 980 | 
+| Superconductivity (`superconductivity`) | 21263 | 81 | 17010 / 4253 | 
 
 `n_train = int(0.8 n)`. The split uses `--split_seed 42` and is identical for all methods and trials.
 Preprocessing is done by `utils.data_preprocess` with `--row_norm_bound 1` (the "clip" setting in the file names). Despite the name,
