@@ -1887,21 +1887,17 @@ The figures below are examples at `r_outer` closest to 2.5 d; swap in any figure
 
 <img src="figures2/synthetic_mlp_r2560.png" width="640">
 
-**California Housing, r_outer = 20** (r_outer / d = 2.50)
+**California Housing, r_outer = 5160** (r_outer / n = 0.5)
 
-<img src="figures2/california_housing_r20.png" width="640">
+<img src="figures2/california_housing_r5160.png" width="640">
 
-**Wine Red, r_outer = 28** (r_outer / d = 2.55)
+**Wine White, r_outer = 1225** (r_outer / n = 0.5)
 
-<img src="figures2/wine_red_r28.png" width="640">
+<img src="figures2/wine_white_r1225.png" width="640">
 
-**Wine White, r_outer = 28** (r_outer / d = 2.55)
+**Superconductivity, r_outer = 5316** (r_outer / n = 0.5)
 
-<img src="figures2/wine_white_r28.png" width="640">
-
-**Superconductivity, r_outer = 203** (r_outer / d = 2.51)
-
-<img src="figures2/superconductivity_r203.png" width="640">
+<img src="figures2/superconductivity_r5316.png" width="640">
 
 
 **Index of all figures** (`figures2/<dataset>_r<r_outer>.png`):
