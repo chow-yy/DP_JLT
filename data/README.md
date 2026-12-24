@@ -28,7 +28,6 @@ reference repository's code (see [Notes](#6-notes-and-limitations) for where the
 | Synthetic Gaussian (`synthetic_gaussian`) | 10240 | 1024 | 8192 / 2048 | regression | none (as generated) |
 | Synthetic MLP (`synthetic_mlp`) | 10240 | 1024 | 8192 / 2048 | regression | none (as generated) |
 | California Housing (`california_housing`) | 20640 | 8 | 16512 / 4128 | regression | standardize X and y, clip augmented rows |
-| Wine Red (`wine_red`) | 1599 | 11 | 1279 / 320 | regression (integer quality score, run with `--task regression`) | standardize X and y, clip augmented rows |
 | Wine White (`wine_white`) | 4898 | 11 | 3918 / 980 | regression (integer quality score 3-9, run with `--task regression`) | standardize X and y, clip augmented rows |
 | Superconductivity (`superconductivity`) | 21263 | 81 | 17010 / 4253 | regression | standardize X and y, clip augmented rows |
 
@@ -50,7 +49,6 @@ plus smaller and larger sizes:
 | Synthetic Gaussian | 1024 | 1024 (1), 2048 (2), 2560 (2.5), 4096 (4), 8192 (8) |
 | Synthetic MLP | 1024 | 1024 (1), 2048 (2), 2560 (2.5), 4096 (4), 8192 (8) |
 | California Housing | 8 | 20 (2.5), 80 (10), 2580 (3.2e+02), 5160 (6.4e+02), 10320 (1.3e+03) |
-| Wine Red | 11 | 28 (2.5), 110 (10), 200 (18), 400 (36), 800 (73) |
 | Wine White | 11 | 28 (2.5), 110 (10), 612 (56), 1225 (1.1e+02), 2449 (2.2e+02) |
 | Superconductivity | 81 | 203 (2.5), 810 (10), 2658 (33), 5316 (66), 10632 (1.3e+02) |
 
@@ -59,7 +57,7 @@ plus smaller and larger sizes:
 * **Privacy budgets:** &epsilon; in {0.25, 0.5, 1, 2, 4, 8}.
 * **Trials:** 20 independent runs per (dataset, method, &epsilon;, `r_outer`) cell, seeds 0-19. The seed controls the
   mechanism's randomness (sketch matrix and noise); the train/test split is fixed. This gives 600-720 DP-JLT runs and
-  2,400-2,880 GaussMix-family rows per dataset (Wine Red has no DP-JLT rows, see section 6).
+  2,400-2,880 GaussMix-family rows per dataset.
 * **&delta;:** the same &delta; is used for all methods at each &epsilon; (GaussMix is run with `--delta_mode jlt`).
 
 | &epsilon; | 0.25 | 0.5 | 1 | 2 | 4 | 8 |
@@ -98,7 +96,7 @@ plus smaller and larger sizes:
 ### 5.1 Summary
 
 For each (dataset, &epsilon;, `r_outer`) cell, the method with the lowest mean test MSE "wins". There are
-246 cells in total (6 &epsilon; values x 5-6 `r_outer` values x 8 datasets). Wine Red has no DP-JLT results, so only four methods compete there.
+246 cells in total (6 &epsilon; values x 5-6 `r_outer` values x 8 datasets).
 
 | Dataset | cells | DP-JLT | GaussMix | Sheffet | Sheffet-GM | AdaSSP |
 |---|--:|--:|--:|--:|--:|--:|
@@ -107,7 +105,6 @@ For each (dataset, &epsilon;, `r_outer`) cell, the method with the lowest mean t
 | Synthetic Gaussian | 30 | 24 | 0 | 0 | 0 | 6 |
 | Synthetic MLP | 30 | 24 | 0 | 0 | 0 | 6 |
 | California Housing | 30 | 3 | 5 | 0 | 5 | 17 |
-| Wine Red | 30 | 0 | 16 | 0 | 2 | 12 |
 | Wine White | 30 | 16 | 3 | 0 | 5 | 6 |
 | Superconductivity | 30 | 24 | 4 | 0 | 2 | 0 |
 | **All** | **246** | **119** | **58** | **0** | **16** | **53** |
@@ -136,7 +133,7 @@ What the tables and plots show:
   where DP-JLT was run, AdaSSP in 18 and Sheffet-GM in 1.
   DP-JLT is the opposite: it does poorly at small `r_outer` (test MSE 0.48-1.4 on Wine White at `r_outer` = 28, and 13.7-20.1 on California Housing at
   `r_outer` = 20, against 0.05-0.15 and 0.14-0.20 for GaussMix at the same sizes) and is best at moderate-to-large sizes (see 5.2). The cause is not investigated here.
-* **On the low-dimensional datasets (California Housing, Wine Red, Wine White) the small-sketch methods and AdaSSP are very competitive.** On California Housing,
+* **On the low-dimensional datasets (California Housing, Wine White) the small-sketch methods and AdaSSP are very competitive.** On California Housing,
   AdaSSP wins 17 of 30 cells and Sheffet-GM and GaussMix 5 each; at &epsilon; = 1 the best Sheffet-GM result (0.150 at `r_outer` = 20) is lower than DP-JLT's best (0.173, at `r_outer` = 2580),
   and at &epsilon; = 8 AdaSSP (0.1279) is lowest, ahead of GaussMix (0.1289) and DP-JLT (0.1303). On Wine White at &epsilon; = 8 the five methods are within 2% of each other
   (AdaSSP 0.0517 &lt; Sheffet-GM 0.0519 &lt; GaussMix 0.0521 = DP-JLT 0.0521).
@@ -162,7 +159,6 @@ Bold = lowest in the row.
 | Synthetic Gaussian | **0.00338 (8192)** | 0.00786 (2048) | 0.0114 (2048) | 0.00769 (2048) | 0.0133 |
 | Synthetic MLP | **0.009 (8192)** | 0.0543 (2048) | 0.0735 (2048) | 0.0543 (2048) | 0.104 |
 | California Housing | 0.172 (2580) | 0.16 (20) | 0.175 (20) | **0.15 (20)** | 0.175 |
-| Wine Red | n/a | **0.297 (28)** | 0.38 (28) | 0.33 (28) | 0.372 |
 | Wine White | 0.071 (612) | 0.0739 (28) | 0.104 (28) | **0.0672 (28)** | 0.106 |
 | Superconductivity | **0.0314 (810)** | 0.0324 (203) | 0.0365 (203) | 0.0328 (203) | 0.0387 |
 
@@ -175,7 +171,6 @@ Bold = lowest in the row.
 | Synthetic Gaussian | **0.00331 (8192)** | 0.00364 (2048) | 0.00441 (2048) | 0.00365 (2048) | 0.00576 |
 | Synthetic MLP | **0.00826 (8192)** | 0.019 (2048) | 0.023 (2048) | 0.0191 (2048) | 0.0323 |
 | California Housing | 0.13 (2580) | 0.129 (80) | 0.134 (80) | 0.129 (80) | **0.128** |
-| Wine Red | n/a | 0.154 (28) | 0.171 (28) | **0.149 (28)** | 0.166 |
 | Wine White | 0.0521 (1225) | 0.0521 (110) | 0.0537 (110) | 0.0519 (28) | **0.0517** |
 | Superconductivity | **0.0263 (810)** | 0.0265 (203) | 0.0281 (203) | 0.027 (203) | 0.0284 |
 
@@ -1878,49 +1873,38 @@ The figures below are examples at `r_outer` closest to 2.5 d; swap in any figure
 
 **Tecator, r_outer = 250** (r_outer / d = 2.50)
 
-<img src="figures/tecator_r250.png" width="640">
+<img src="figures2/tecator_r250.png" width="640">
 
 **Crime, r_outer = 248** (r_outer / d = 2.51)
 
-<img src="figures/crime_r248.png" width="640">
+<img src="figures2/crime_r248.png" width="640">
 
 **Synthetic Gaussian, r_outer = 2560** (r_outer / d = 2.50)
 
-<img src="figures/synthetic_gaussian_r2560.png" width="640">
+<img src="figures2/synthetic_gaussian_r2560.png" width="640">
 
 **Synthetic MLP, r_outer = 2560** (r_outer / d = 2.50)
 
-<img src="figures/synthetic_mlp_r2560.png" width="640">
+<img src="figures2/synthetic_mlp_r2560.png" width="640">
 
 **California Housing, r_outer = 20** (r_outer / d = 2.50)
 
-<img src="figures/california_housing_r20.png" width="640">
+<img src="figures2/california_housing_r20.png" width="640">
 
 **Wine Red, r_outer = 28** (r_outer / d = 2.55)
 
-<img src="figures/wine_red_r28.png" width="640">
+<img src="figures2/wine_red_r28.png" width="640">
 
 **Wine White, r_outer = 28** (r_outer / d = 2.55)
 
-<img src="figures/wine_white_r28.png" width="640">
+<img src="figures2/wine_white_r28.png" width="640">
 
 **Superconductivity, r_outer = 203** (r_outer / d = 2.51)
 
-<img src="figures/superconductivity_r203.png" width="640">
+<img src="figures2/superconductivity_r203.png" width="640">
 
 
-**Index of all figures** (`figures/<dataset>_r<r_outer>.png`):
-
-| Dataset | Figures (one per r_outer) |
-|---|---|
-| Tecator | [22](figures/tecator_r22.png) &middot; [43](figures/tecator_r43.png) &middot; [86](figures/tecator_r86.png) &middot; [172](figures/tecator_r172.png) &middot; [200](figures/tecator_r200.png) &middot; [250](figures/tecator_r250.png) |
-| Crime | [25](figures/crime_r25.png) &middot; [50](figures/crime_r50.png) &middot; [99](figures/crime_r99.png) &middot; [200](figures/crime_r200.png) &middot; [248](figures/crime_r248.png) |
-| Synthetic Gaussian | [1024](figures/synthetic_gaussian_r1024.png) &middot; [2048](figures/synthetic_gaussian_r2048.png) &middot; [2560](figures/synthetic_gaussian_r2560.png) &middot; [4096](figures/synthetic_gaussian_r4096.png) &middot; [8192](figures/synthetic_gaussian_r8192.png) |
-| Synthetic MLP | [1024](figures/synthetic_mlp_r1024.png) &middot; [2048](figures/synthetic_mlp_r2048.png) &middot; [2560](figures/synthetic_mlp_r2560.png) &middot; [4096](figures/synthetic_mlp_r4096.png) &middot; [8192](figures/synthetic_mlp_r8192.png) |
-| California Housing | [20](figures/california_housing_r20.png) &middot; [80](figures/california_housing_r80.png) &middot; [2580](figures/california_housing_r2580.png) &middot; [5160](figures/california_housing_r5160.png) &middot; [10320](figures/california_housing_r10320.png) |
-| Wine Red | [28](figures/wine_red_r28.png) &middot; [110](figures/wine_red_r110.png) &middot; [200](figures/wine_red_r200.png) &middot; [400](figures/wine_red_r400.png) &middot; [800](figures/wine_red_r800.png) |
-| Wine White | [28](figures/wine_white_r28.png) &middot; [110](figures/wine_white_r110.png) &middot; [612](figures/wine_white_r612.png) &middot; [1225](figures/wine_white_r1225.png) &middot; [2449](figures/wine_white_r2449.png) |
-| Superconductivity | [203](figures/superconductivity_r203.png) &middot; [810](figures/superconductivity_r810.png) &middot; [2658](figures/superconductivity_r2658.png) &middot; [5316](figures/superconductivity_r5316.png) &middot; [10632](figures/superconductivity_r10632.png) |
+**Index of all figures** (`figures2/<dataset>_r<r_outer>.png`):
 
 ## 6. Notes and limitations
 
